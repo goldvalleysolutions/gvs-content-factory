@@ -18,7 +18,7 @@ Step 1 of 4 in the Content Factory pipeline: `cf-brief` > `cf-draft` > `cf-revie
 2. Fill in [templates/brief.md](../../templates/brief.md). Keep it compact: one line per field where possible.
 3. Normalize:
    - **Audience:** one of the three audiences in the voice guide (curious owner, operations manager, idea-rich non-technical person), or the audience the brief names.
-   - **Blog pillar:** one of Interesting developments for SMBs, Current active series, Product announcements. Note the series or track if any.
+   - **Blog pillar:** one of Interesting developments for small businesses, Current active series, Product announcements. Note the series or track if any.
    - **Thesis:** one sentence saying what the reader takes away.
    - **Target length:** default 600 to 800 words for a blog post.
    - **Diagrams needed:** count and the one idea each shows, or "none".

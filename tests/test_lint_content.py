@@ -28,7 +28,7 @@ GOOD_SCORECARD = """# Review Scorecard: Example
 | Lens | Grade (A to F) | Notes |
 |---|---|---|
 | Voice & Clarity | A | |
-| SMB Prospect / Audience Value | B | |
+| Reader and Audience Value | B | |
 | Accuracy & Rule Compliance | A | |
 | Visuals & Style | B | |
 
@@ -280,6 +280,130 @@ class TestCli(LintCase):
             if not lint.is_rule_definition(path.relative_to(ROOT).as_posix()):
                 self.assertNotIn(PERSONAL_X.lower(), text, str(path))
 
+
+
+class TestSmbAcronym(LintCase):
+    def test_smb_fails_in_article(self):
+        p = self.write("runs/x/article.md", "Useful ideas for SMB owners.\n")
+        self.assertIn("forbidden-term", self.rules(p))
+
+    def test_smb_is_case_insensitive(self):
+        for word in ("smb", "Smb", "SMBs"):
+            p = self.write("runs/x/article.md", f"Notes for {word} readers.\n")
+            self.assertIn("forbidden-term", self.rules(p), word)
+
+    def test_smb_message_suggests_plain_words(self):
+        p = self.write("runs/x/article.md", "Useful ideas for SMB owners.\n")
+        msgs = " ".join(f.message for f in lint.lint_file(p, self.dir))
+        self.assertIn("small businesses", msgs)
+        self.assertIn("small and mid-sized businesses", msgs)
+
+    def test_smb_inside_word_passes(self):
+        p = self.write("runs/x/article.md", "The smbx and asmbly names are not the acronym.\n")
+        self.assertEqual(self.rules(p), [])
+
+    def test_plain_words_pass(self):
+        p = self.write("runs/x/article.md", "Useful ideas for small and mid-sized businesses.\n")
+        self.assertEqual(self.rules(p), [])
+
+    def test_rule_definition_may_state_the_rule(self):
+        p = self.write("guides/voice.md", 'Never use the "SMB" acronym.\n')
+        self.assertEqual(self.rules(p), [])
+
+    def test_rule_definition_strict_flags_smb(self):
+        p = self.write("guides/voice.md", 'Never use the "SMB" acronym.\n')
+        self.assertIn("forbidden-term", self.rules(p, strict=True))
+
+    def test_social_copy_flags_smb(self):
+        p = self.write("runs/x/social.md", "A tip for SMBs.\n")
+        self.assertIn("forbidden-term", self.rules(p))
+
+
+class TestGuideLinksOutsideRepo(LintCase):
+    BRIEF = "Follows [voice]({}guides/voice.md), including Mike's Red Pens.\n"
+
+    def test_template_brief_in_repo_passes(self):
+        self.assertEqual([f.rule for f in lint.lint_file(ROOT / "templates" / "brief.md", ROOT)], [])
+
+    def test_in_repo_brief_with_root_links_passes(self):
+        p = self.write("runs/x/brief.md", self.BRIEF.format("/"))
+        self.assertEqual(self.rules(p), [])
+
+    def test_in_repo_brief_with_relative_links_passes(self):
+        p = self.write("runs/x/brief.md", self.BRIEF.format("../../"))
+        self.assertEqual(self.rules(p), [])
+
+    def test_in_repo_broken_relative_guide_still_fails(self):
+        folder = ROOT / "runs" / "lint-link-test"
+        folder.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(lambda: folder.exists() and (folder / "brief.md").unlink() or folder.rmdir())
+        p = folder / "brief.md"
+        p.write_text("See [voice](../guides/voice.md).\n")
+        self.assertIn("link", [f.rule for f in lint.lint_file(p, ROOT)])
+
+    def test_in_repo_run_brief_relative_links_pass(self):
+        folder = ROOT / "runs" / "lint-link-test"
+        folder.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(lambda: folder.exists() and (folder / "brief.md").unlink() or folder.rmdir())
+        p = folder / "brief.md"
+        p.write_text(self.BRIEF.format("../../"))
+        self.assertEqual([f.rule for f in lint.lint_file(p, ROOT)], [])
+
+    def out_of_repo(self, text):
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        folder = pathlib.Path(other.name) / "content-run"
+        folder.mkdir()
+        p = folder / "brief.md"
+        p.write_text(text)
+        return p
+
+    def test_out_of_repo_brief_with_parent_guide_links_passes(self):
+        p = self.out_of_repo(self.BRIEF.format("../") + "See [brand](../../guides/brand.md) and [style](../guides/style.md).\n")
+        self.assertEqual([f.rule for f in lint.lint_file(p, ROOT)], [])
+
+    def test_out_of_repo_brief_with_bare_guide_links_passes(self):
+        p = self.out_of_repo(self.BRIEF.format("") + "See [diagrams](guides/diagrams.md).\n")
+        self.assertEqual([f.rule for f in lint.lint_file(p, ROOT)], [])
+
+    def test_out_of_repo_brief_with_root_links_passes(self):
+        p = self.out_of_repo(self.BRIEF.format("/"))
+        self.assertEqual([f.rule for f in lint.lint_file(p, ROOT)], [])
+
+    def test_out_of_repo_template_copy_passes_cli(self):
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        p = pathlib.Path(other.name) / "brief.md"
+        p.write_text((ROOT / "templates" / "brief.md").read_text())
+        r = self.run_cli(p)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_out_of_repo_missing_guide_fails(self):
+        p = self.out_of_repo("See [missing](../guides/none.md).\n")
+        self.assertIn("link", [f.rule for f in lint.lint_file(p, ROOT)])
+
+    def test_out_of_repo_guide_anchor_is_checked(self):
+        p = self.out_of_repo("See [pens](../guides/voice.md#no-such-heading).\n")
+        self.assertIn("link", [f.rule for f in lint.lint_file(p, ROOT)])
+
+    def test_out_of_repo_non_guide_broken_link_fails(self):
+        p = self.out_of_repo("See [other](../templates/none.md).\n")
+        self.assertIn("link", [f.rule for f in lint.lint_file(p, ROOT)])
+
+
+class TestReviewPage(LintCase):
+    def test_review_page_passes_lint(self):
+        page = ROOT / "templates" / "review-page.html"
+        self.assertEqual([str(f) for f in lint.lint_file(page, ROOT)], [])
+        self.assertEqual([str(f) for f in lint.lint_file(page, ROOT, strict=True)], [])
+
+    def test_review_page_uses_antique_gold_and_has_slots(self):
+        text = (ROOT / "templates" / "review-page.html").read_text()
+        self.assertIn("#945D17", text)
+        for slot in ("{{ARTICLE_HTML}}", "{{DIAGRAM_SRC}}", "{{SCORECARD_HTML}}", "{{SOCIAL_DRAFT}}"):
+            self.assertIn(slot, text)
+        self.assertNotIn("\u2014", text)
+        self.assertNotIn("\u2013", text)
 
 if __name__ == "__main__":
     unittest.main()

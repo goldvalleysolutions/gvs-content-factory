@@ -19,7 +19,8 @@ Step 3 of 4: `cf-brief` > `cf-draft` > `cf-review` > `cf-package`. One skill, on
 Review the draft, diagrams and social drafts against the spec and the guides, one lens at a time, and record findings with a location:
 
 1. **Voice & Clarity** against [voice](../../guides/voice.md), including Mike's Red Pens. Does it sound like Mike, read clearly, lead with the reader's outcome, and stay calm and concrete?
-2. **SMB Prospect / Audience Value.** Would a small business owner or operations manager find real use in it? Concrete takeaways, no fluff, no padding, clear next step.
+2. **Reader and Audience Value.** Would a small business owner or operations manager find real use in it? Concrete takeaways, no fluff, no padding, and a useful ending.
+   - **Plain language, no jargon (Mike, December 19, 2026).** Avoid technical and business jargon in Gold Valley articles unless it is unavoidable (such as AI or MCP). Explain things in plain language that everyday readers connect with. The "SMB" acronym is never used; write "small businesses" or "small and mid-sized businesses" instead. Flag jargon and any "SMB" under this lens.
 3. **Accuracy & Rule Compliance** against [brand](../../guides/brand.md) and [style](../../guides/style.md), and the acceptance criteria in the spec. Check facts, UI names, claims, forbidden terms, dashes, headings, title and meta lengths, and invented numbers.
 4. **Visuals & Style** against [diagrams](../../guides/diagrams.md) and [style](../../guides/style.md). Look at the rendered screenshots: spacing, overlaps, line intersections, Yes/No branches, label size, gold text color, italic captions, alt text.
 

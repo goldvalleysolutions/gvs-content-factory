@@ -15,7 +15,7 @@ style guidelines (Nov 15 2026): slides 2px with 8x9px heads; articles (--article
 Heads scale with the line, modestly: 6x7 at 1.25px, 8x9 at 2px.
 Width is the CSS canvas width (blog 1080, website 1200, slide 1600). Scale 2 gives a retina PNG.
 """
-import argparse, html as H, json, pathlib, re, subprocess, sys, tempfile
+import argparse, base64, html as H, json, os, pathlib, re, socket, struct, subprocess, sys, tempfile, time, urllib.request
 
 import base64, os, shutil
 HERE = pathlib.Path(__file__).resolve().parent
@@ -121,7 +121,7 @@ def header(spec, W):
 
 def step_box(s, x, y, w, h, fs):
     kind = s.get('kind', 'ai'); bg, bd, sc, icc = KIND[kind]
-    i = f'<div style="position:absolute;top:14px;right:14px">{ic(s["icon"],icc,fs["icon"])}</div>' if s.get('icon') else ''
+    i = f'<div class="ico" style="position:absolute;top:14px;right:14px">{ic(s["icon"],icc,fs["icon"])}</div>' if s.get('icon') else ''
     num = f'<span style="opacity:.7;margin-right:8px">{e(s["n"])}</span>' if s.get('n') else ''
     sub = f'<div style="font-size:{fs["sub"]}px;color:{sc};margin-top:6px;line-height:1.3">{e(s["sub"])}</div>' if s.get('sub') else ''
     items = ''
@@ -135,7 +135,7 @@ def step_box(s, x, y, w, h, fs):
     tags += [chip_html(c, fs['chip']) for c in s.get('chips', [])]
     tag = f'<div style="position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px">{"".join(tags)}</div>' if tags else ''
     return (f'<div class="box" data-id="{e(s["id"])}" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px;background:{bg};border-color:{bd}{';border-style:dashed' if kind == 'trigger' else ''};padding:16px 16px">'
-            f'{i}<div class="bt" style="font-size:{fs["title"]}px;font-weight:700;line-height:1.15;padding-right:{fs["icon"]+20}px">{num}{e(s["title"])}</div>{sub}{items}{tag}</div>')
+            f'{i}<div class="bt" style="font-size:{fs["title"]}px;font-weight:700;line-height:1.15;padding-right:{(fs["icon"]+ICON_CLEAR+6) if s.get("icon") else 0}px">{num}{e(s["title"])}</div>{sub}{items}{tag}</div>')
 
 # Connectors: O2 style (infographic style guidelines, November 15, 2026). Gold hairline 1.25px #EDAA4B (standard gold, Mike Nov 16 2026; was #D99A3A),
 # horizontal and vertical segments only with ~3px rounded corners, small closed triangle head in real pixels
@@ -174,7 +174,7 @@ def path_d(pts, r=CORNER_R):
 def arrow_svg(w, h, segs):
     """segs: (path_d, dashed). O2 connectors: gold hairline, small closed triangle head, dashed 4 3 for optional or loop."""
     k = ART
-    out = ''.join(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="{LINE_W*k:g}" stroke-linejoin="round" marker-end="url(#gah)" {f"stroke-dasharray=\"{4*k:g} {3*k:g}\"" if dash else ""}/>' for d, dash in segs)
+    out = ''.join(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="{LINE_W*k:g}" stroke-linejoin="round" marker-end="url(#gah)" {f"stroke-dasharray=\"{4*k:g} {3*k:g}\"" if dash else ""}{" class=\"loop\"" if len(sg) > 2 else ""}/>' for sg in segs for d, dash in [sg[:2]])
     hl, hw = head_size(LINE_W)
     return (f'<svg width="{w}" height="{h}" style="position:absolute;left:0;top:0;overflow:visible"><defs>{chevron("gah", L=hl*k, Wd=hw*k)}</defs>{out}</svg>')
 
@@ -232,6 +232,9 @@ def auto_legend(spec, steps):
     return out
 
 FS = {'title': 26, 'sub': 20, 'chip': 16, 'icon': 28, 'item': 18}
+ICON_CLEAR = 12     # minimum gap between a box title and the top-right icon
+LOOP_LABEL_PAD = 18 # half the loop label pill, plus a gap, below the loop line
+LOOP_GAP = 24       # gap between a rework loop (or its label) and the note or legend below
 
 def render_swimlane(spec, W, top, ladder=False):
     vertical = spec.get('orientation', 'horizontal') == 'vertical'
@@ -262,6 +265,17 @@ def render_swimlane(spec, W, top, ladder=False):
             base = max([s.get('h', defh) for s in ins] or [defh]) + 48
             if ladder and k == len(lanes) - 1: base += spec.get('rise', 70) * (len(ins) - 1)
             lh.append(l.get('h', base))
+        if not ladder and any(ed.get('loop') for ed in spec.get('edges', [])):
+            # A rework loop runs depth px below the lowest box bottom. Make sure the lanes reach past it
+            # (plus the loop label), so the loop never runs into the note or legend below.
+            depth = max([ed.get('depth', 56) for ed in spec.get('edges', []) if ed.get('loop')])
+            lowest = max(L[s['lane']] for s in steps)
+            # Room between the bottom of the lowest box and the bottom of the lane stack.
+            low_h = max(s.get('h', defh) for s in steps if L[s['lane']] == lowest)
+            room = lh[lowest] - 24 - low_h + sum(lh[lowest+1:])
+            need = depth + LOOP_LABEL_PAD + 12     # loop depth + label + padding above the lane bottom
+            if room < need:
+                lh[-1] += need - room
         ly = [top + sum(lh[:k]) for k in range(len(lanes))]
         BH = sum(lh); geo = {}
         for s in steps:
@@ -274,17 +288,21 @@ def render_swimlane(spec, W, top, ladder=False):
         bg = ''.join(f'<div style="position:absolute;left:{PAD}px;top:{ly[k]}px;width:{CW}px;height:{lh[k]}px;background:{LANE if l.get("you") else "#fff"};border-top:2px solid {SL2}">'
                      f'<div class="lab" style="width:{LW}px"><div class="n">{e(l["name"])}</div><div class="d" style="font-size:16px">{e(l.get("sub",""))}</div></div></div>' for k, l in enumerate(lanes))
         bg += f'<div style="position:absolute;left:{PAD}px;top:{top+BH}px;width:{CW}px;border-top:2px solid {SL2}"></div>'
-    S = {s['id']: s for s in steps}; segs = []; labels = ''
+    S = {s['id']: s for s in steps}; segs = []; labels = ''; loop_extent = []
     for ed in spec.get('edges', []):
         a, b = S[ed['from']], S[ed['to']]
         if ed.get('loop'):
-            d, (lxp, lyp) = loop_path(geo[a['id']], geo[b['id']], vertical); segs.append((d, True))
+            d, (lxp, lyp) = loop_path(geo[a['id']], geo[b['id']], vertical, ed.get('depth', 56)); segs.append((d, True, True))
+            loop_extent.append(lyp + (LOOP_LABEL_PAD if ed.get('label') else 0))
             if ed.get('label'):
-                labels += f'<div style="position:absolute;left:{lxp}px;top:{lyp}px;transform:translate(-50%,-50%);background:#fff;border:1px solid {SL3};padding:2px 10px;border-radius:9999px;font-size:17px;font-weight:600;color:{SL7};white-space:nowrap">{e(ed["label"])}</div>'
+                labels += f'<div class="loop-label" style="position:absolute;left:{lxp}px;top:{lyp}px;transform:translate(-50%,-50%);background:#fff;border:1px solid {SL3};padding:2px 10px;border-radius:9999px;font-size:17px;font-weight:600;color:{SL7};white-space:nowrap">{e(ed["label"])}</div>'
         else:
             segs.append((connect(geo[a['id']], geo[b['id']], a['lane'], b['lane'], pos(a), pos(b), vertical), bool(ed.get('dash'))))
     boxes = ''.join(step_box(s, *geo[s['id']], FS) for s in steps)
-    return bg + arrow_svg(W, top + BH + 80, segs) + boxes + labels, top + BH, steps
+    bottom = top + BH
+    if loop_extent:  # never start the note or legend above a rework loop
+        bottom = max(bottom, max(loop_extent) + LOOP_GAP - 24)
+    return bg + arrow_svg(W, max(top + BH, bottom) + 80, segs) + boxes + labels, bottom, steps
 
 def render_flow(spec, W, top):
     """Numbered path of steps in rows (snake when it wraps). Deck slide 2 top row style: gold numbered boxes, or kinds per step."""
@@ -342,7 +360,13 @@ def build_html(spec, W):
     check = """<script>document.fonts.ready.then(()=>{const bad=[];document.querySelectorAll('.box').forEach(b=>{if(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1)bad.push(b.dataset.id);
 const t=b.querySelector('.bt'),g=b.lastElementChild;if(g&&t&&g!==t&&g.style.position==='absolute'){const r1=b.children[b.children.length-1].getBoundingClientRect();
 const kids=[...b.children].filter(c=>c.style.position!=='absolute');const last=kids[kids.length-1];if(last&&last.getBoundingClientRect().bottom>r1.top-4)bad.push(b.dataset.id+':tags')}});
-document.body.setAttribute('data-overflow',bad.join(','));document.body.setAttribute('data-checked','1')});</script>"""
+document.querySelectorAll('.box').forEach(b=>{const ic=b.querySelector('.ico'),t=b.querySelector('.bt');if(!ic||!t)return;
+const ir=ic.getBoundingClientRect(),rg=document.createRange();rg.selectNodeContents(t);
+for(const r of rg.getClientRects()){if(r.width>0&&r.right>ir.left-6&&r.left<ir.right&&r.bottom>ir.top&&r.top<ir.bottom+6){bad.push(b.dataset.id+':icon');break}}});
+const lp=[...document.querySelectorAll('path.loop')].map(p=>p.getBoundingClientRect());
+const tx=[...document.querySelectorAll('body *')].filter(n=>!n.closest('svg')&&!n.closest('.box')&&n.children.length===0&&!n.closest('.loop-label')&&n.textContent.trim());
+for(const l of lp){for(const n of tx){const r=n.getBoundingClientRect();if(r.width>0&&l.bottom>r.top&&l.top<r.bottom&&l.right>r.left&&l.left<r.right){bad.push('loop-overlap');break}}}
+document.body.setAttribute('data-overflow',[...new Set(bad)].join(','));document.body.setAttribute('data-checked','1')});</script>"""
     css = A_CSS.replace('html,body{height:100%;background:#fff;overflow:hidden}', 'html,body{background:#fff;overflow:hidden}')
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><style>{css}div,h1{{text-wrap:pretty}}</style></head>'
             f'<body style="width:{W}px;height:{Hh}px;position:relative">{head}{body}{extra}{check}</body></html>'), Hh
@@ -359,6 +383,112 @@ def chrome():
         if p: return p
     raise SystemExit('No headless Chromium found. Set CHROME_BIN, or use --html to write the page and screenshot it yourself.')
 
+
+def _recv_exact(sock, n):
+    buf = b''
+    while len(buf) < n:
+        chunk = sock.recv(n - len(buf))
+        if not chunk:
+            raise ConnectionError('closed')
+        buf += chunk
+    return buf
+
+
+class _WS:
+    """Minimal WebSocket client for the Chrome DevTools protocol (standard library only)."""
+    def __init__(self, url):
+        from urllib.parse import urlparse
+        u = urlparse(url)
+        self.s = socket.create_connection((u.hostname, u.port), timeout=30)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall((f'GET {u.path} HTTP/1.1\r\nHost: {u.hostname}:{u.port}\r\nUpgrade: websocket\r\n'
+                        f'Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
+        data = b''
+        while b'\r\n\r\n' not in data:
+            data += self.s.recv(4096)
+        self.buf = data.split(b'\r\n\r\n', 1)[1]
+
+    def send(self, text):
+        payload = text.encode(); mask = os.urandom(4); n = len(payload)
+        hdr = bytes([0x81])
+        if n < 126: hdr += bytes([0x80 | n])
+        elif n < 65536: hdr += bytes([0x80 | 126]) + struct.pack('!H', n)
+        else: hdr += bytes([0x80 | 127]) + struct.pack('!Q', n)
+        self.s.sendall(hdr + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+
+    def _read(self, n):
+        if len(self.buf) >= n:
+            out, self.buf = self.buf[:n], self.buf[n:]
+            return out
+        out, self.buf = self.buf, b''
+        return out + _recv_exact(self.s, n - len(out))
+
+    def recv(self):
+        msg = b''
+        while True:
+            b1, b2 = self._read(2)
+            n = b2 & 0x7F
+            if n == 126: n = struct.unpack('!H', self._read(2))[0]
+            elif n == 127: n = struct.unpack('!Q', self._read(8))[0]
+            data = self._read(n)
+            if b2 & 0x80:
+                mask = self._read(4)
+                data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
+            op = b1 & 0x0F
+            if op == 8: raise ConnectionError('closed')
+            if op in (9, 10): continue
+            msg += data
+            if b1 & 0x80: return msg.decode()
+
+
+def cdp_capture(browser, hp, out, W, Hh, scale):
+    """Screenshot and overlap check through the DevTools protocol. Used when headless Chrome writes the
+    page but does not exit after --screenshot or --dump-dom. Returns the data-overflow value, or None."""
+    port_sock = socket.socket(); port_sock.bind(('127.0.0.1', 0)); port = port_sock.getsockname()[1]; port_sock.close()
+    proc = subprocess.Popen([browser, '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-gpu-compositing',
+                             '--hide-scrollbars', '--proxy-server=127.0.0.1:9', f'--remote-debugging-port={port}',
+                             '--user-data-dir=' + tempfile.mkdtemp(), 'about:blank'],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        targets = None
+        for _ in range(80):
+            try:
+                targets = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json', timeout=1)); break
+            except Exception:
+                time.sleep(0.25)
+        if not targets:
+            return None
+        page = next(t for t in targets if t.get('type') == 'page')
+        ws = _WS(page['webSocketDebuggerUrl'])
+        seq = [0]
+        def send(method, params=None):
+            seq[0] += 1; me = seq[0]
+            ws.send(json.dumps({'id': me, 'method': method, 'params': params or {}}))
+            while True:
+                d = json.loads(ws.recv())
+                if d.get('id') == me:
+                    return d
+        send('Page.enable')
+        send('Emulation.setDeviceMetricsOverride', {'width': int(W), 'height': int(Hh), 'deviceScaleFactor': scale, 'mobile': False})
+        send('Page.navigate', {'url': pathlib.Path(hp).resolve().as_uri()})
+        for _ in range(40):
+            time.sleep(0.25)
+            r = send('Runtime.evaluate', {'expression': 'document.body.getAttribute("data-checked")', 'returnByValue': True})
+            if r.get('result', {}).get('result', {}).get('value') == '1':
+                break
+        time.sleep(0.3)
+        r = send('Runtime.evaluate', {'expression': 'document.body.getAttribute("data-overflow")', 'returnByValue': True})
+        bad = r.get('result', {}).get('result', {}).get('value')
+        shot = send('Page.captureScreenshot', {'format': 'png', 'captureBeyondViewport': True,
+                                               'clip': {'x': 0, 'y': 0, 'width': int(W), 'height': int(Hh), 'scale': scale}})
+        pathlib.Path(out).write_bytes(base64.b64decode(shot['result']['data']))
+        return bad if bad is not None else ''
+    finally:
+        proc.kill()
+        try: proc.wait(timeout=5)
+        except Exception: pass
+
+
 def render(spec, out, W=1080, scale=2, html_out=None, article_display=None, line_width=None):
     """line_width: connector weight in displayed px. Default: 2 for slides, 1.25 in article mode."""
     global ART, LINE_W
@@ -369,11 +499,25 @@ def render(spec, out, W=1080, scale=2, html_out=None, article_display=None, line
     if article_display: doc = article_cap(doc, W, article_display)
     hp = pathlib.Path(html_out) if html_out else pathlib.Path(tempfile.mkdtemp())/'d.html'
     hp.write_text(doc)
-    B = chrome(); base = [B, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--proxy-server=127.0.0.1:9']
-    subprocess.run(base + [f'--window-size={W},{Hh}', f'--force-device-scale-factor={scale}', f'--screenshot={out}', f'file://{hp}'], capture_output=True, timeout=90)
-    dom = subprocess.run(base + [f'--window-size={W},{Hh}', '--virtual-time-budget=3000', '--dump-dom', f'file://{hp}'], capture_output=True, text=True, timeout=90).stdout
-    m = re.search(r'data-overflow="([^"]*)"', dom); bad = m.group(1) if m else 'check did not run'
-    return Hh, bad
+    B = chrome(); base = [B, '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-gpu-compositing', '--hide-scrollbars',
+                          '--proxy-server=127.0.0.1:9', '--user-data-dir=' + tempfile.mkdtemp()]
+    outp = pathlib.Path(out)
+    if outp.exists(): outp.unlink()
+    try:
+        subprocess.run(base + [f'--window-size={W},{Hh}', f'--force-device-scale-factor={scale}', f'--screenshot={out}', f'file://{hp.resolve()}'], capture_output=True, timeout=25)
+    except subprocess.TimeoutExpired:
+        pass
+    dom = ''
+    if outp.exists():
+        try:
+            dom = subprocess.run(base + [f'--window-size={W},{Hh}', '--virtual-time-budget=3000', '--dump-dom', f'file://{hp.resolve()}'], capture_output=True, text=True, timeout=25).stdout
+        except subprocess.TimeoutExpired:
+            dom = ''
+    m = re.search(r'data-overflow="([^"]*)"', dom)
+    if m and outp.exists():
+        return Hh, m.group(1)
+    bad = cdp_capture(B, hp, out, W, Hh, scale)
+    return Hh, bad if bad is not None else 'check did not run'
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -385,7 +529,8 @@ def main():
     W = a.width or spec.get('width', 1080)
     Hh, bad = render(spec, a.out, W, a.scale, a.html, a.article_display, a.line_width)
     print(f'{a.out}: {int(W*a.scale)} x {int(Hh*a.scale)} px (canvas {W} x {Hh})')
-    if bad: print(f'WARNING overflow or tag overlap in boxes: {bad}  (raise box_h or the step "h")'); sys.exit(2)
+    if bad: print(f'WARNING overlap or overflow in: {bad}  (":icon" = title meets the top-right icon; ":tags" = text meets the chip row; '
+          f'"loop-overlap" = a rework loop crosses text; otherwise raise box_h or the step "h")'); sys.exit(2)
 
 if __name__ == '__main__':
     main()
