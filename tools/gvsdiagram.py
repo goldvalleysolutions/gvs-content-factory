@@ -29,7 +29,7 @@ def _deck_tokens(deck):
 
 def _builtin_tokens():
     """Deck family A tokens and CSS (build.py BASE + family A rules), with Inter embedded when a font file is found."""
-    brand, bdark, ink = '#EDAA4B', '#9A6700', '#0F172A'
+    brand, bdark, ink = '#EDAA4B', '#945D17', '#0F172A'  # Antique gold for gold text (Mike, Dec 4 2026)
     sl7, sl6, sl3, sl2, sl1 = '#334155', '#475569', '#CBD5E1', '#E2E8F0', '#F1F5F9'
     font = ''
     cands = [os.environ.get('GVS_DIAGRAM_FONT', '')] + [str(p) for p in HERE.glob('fonts/Inter*.ttf')]
@@ -69,6 +69,14 @@ LANE = CREAM = '#EDAA4B1A'
 # Gold text on white (was the deck token #9A6700). Override so new graphics use
 # Antique gold #945D17 (Mike, Dec 4 2026). Existing rendered graphics are unchanged.
 BDARK = '#945D17'
+# The deck CSS bakes its own gold text color into rules such as .kick, so normalize it too
+# (built-in and GVS_DIAGRAM_DECK modes alike). Only outside the embedded font data.
+_old_gold = lambda chunk: re.sub(r'#9A6700', '#945D17', chunk, flags=re.I)
+_out, _pos = [], 0
+for _m in re.finditer(r'data:font/ttf;base64,[^)]*\)', A_CSS):
+    _out.append(_old_gold(A_CSS[_pos:_m.start()])); _out.append(_m.group(0)); _pos = _m.end()
+_out.append(_old_gold(A_CSS[_pos:]))
+A_CSS = ''.join(_out)
 
 def ic(name, color, size):
     """Bootstrap icon by name: tools/icons first, then the deck's assets/icons when GVS_DIAGRAM_DECK is set."""
