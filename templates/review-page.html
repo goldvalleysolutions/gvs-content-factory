@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review: {{TITLE}}</title>
+<!--
+  Content Factory review page. Copy this file into the run folder and replace every {{SLOT}}.
+  Self-contained: styles are inline, and diagrams are embedded as <img> with a relative path or a data URI.
+  Colors: Antique gold #945D17 for links and gold text on light backgrounds. Brand gold #EDAA4B is only a
+  decorative accent (rules and borders), never text on a light background.
+  Keep the copy free of em dashes and en dashes.
+-->
+<style>
+  :root { --ink: #1f2933; --muted: #52606d; --line: #e4e7eb; --paper: #ffffff; --tint: #fffbf3; --gold: #945D17; --gold-hover: #7A4C12; --accent: #EDAA4B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f8fafc; color: var(--ink); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  header.page { border-bottom: 3px solid var(--accent); padding-bottom: 16px; margin-bottom: 28px; }
+  .kicker { color: var(--gold); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 8px; }
+  h2 { font-size: 24px; margin: 0 0 12px; }
+  .meta { color: var(--muted); font-size: 15px; }
+  section { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin: 0 0 22px; }
+  a { color: var(--gold); text-decoration: underline; }
+  a:hover { color: var(--gold-hover); }
+  figure { margin: 18px 0; }
+  figure img, figure svg { max-width: 100%; height: auto; display: block; }
+  figcaption { font-style: italic; color: var(--muted); margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--tint); }
+  pre { white-space: pre-wrap; background: var(--tint); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  nav.jump { margin-top: 10px; font-size: 15px; }
+  nav.jump a { margin-right: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="page">
+    <div class="kicker">Content Factory Review</div>
+    <h1>{{TITLE}}</h1>
+    <div class="meta">{{PILLAR}} · {{AUDIENCE}} · Review round {{ROUND}} · Verdict: {{VERDICT}}</div>
+    <nav class="jump">
+      <a href="#article">Article</a>
+      <a href="#diagrams">Diagrams</a>
+      <a href="#scorecard">Scorecard</a>
+      <a href="#social">Social drafts</a>
+    </nav>
+  </header>
+
+  <section id="article">
+    <h2>Article Copy</h2>
+    <!-- SLOT: article copy. Paste the rendered article (headings, paragraphs, lists) here. -->
+    {{ARTICLE_HTML}}
+  </section>
+
+  <section id="diagrams">
+    <h2>Diagrams</h2>
+    <!-- SLOT: diagrams. One figure per diagram, with the image and an italic caption. Repeat as needed. -->
+    <figure>
+      <img src="{{DIAGRAM_SRC}}" alt="{{DIAGRAM_ALT}}">
+      <figcaption>{{DIAGRAM_CAPTION}}</figcaption>
+    </figure>
+  </section>
+
+  <section id="scorecard">
+    <h2>Review Scorecard</h2>
+    <!-- SLOT: scorecard. Paste the four lens grades, overall grade, B-floor verdict, and Must-Fix, Optional and Dropped Nitpicks. -->
+    {{SCORECARD_HTML}}
+  </section>
+
+  <section id="social">
+    <h2>Social Drafts</h2>
+    <!-- SLOT: social drafts. One block per channel. -->
+    <h3>{{SOCIAL_CHANNEL}}</h3>
+    <pre>{{SOCIAL_DRAFT}}</pre>
+  </section>
+</main>
+</body>
+</html>
