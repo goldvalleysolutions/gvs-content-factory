@@ -13,7 +13,7 @@ Step 2 of 4: `cf-brief` > `cf-draft` > `cf-review` > `cf-package`.
 - All guides in `guides/`. Always read the current files; never rely on memory of them. Mike's Red Pens in [voice](../../guides/voice.md) override older rules.
 
 ## Steps
-1. **Outline** against the spec: the template for the track (for ad-hoc articles, situation, problem, fix in concrete steps, screenshots, checklist, CTA), plain Title Case headings, and the two-option CTA at the end.
+1. **Outline** against the spec: the template for the track (for ad-hoc articles, situation, problem, fix in concrete steps, screenshots, checklist), plain Title Case headings, and no closing contact section (site-wide calls to action live in the website template, not in the article body).
 2. **Draft the copy** in [templates/article.md](../../templates/article.md):
    - Follow [voice](../../guides/voice.md): lead with the reader's outcome, alongside not just for, calm and measured, flowing sentences, substance over fluff.
    - Follow [brand](../../guides/brand.md): no "Professor", no personal X handle, no private LetBob data, no "Mike" in visible website copy, first person.

@@ -10,7 +10,7 @@
 | Lens | Grade (A to F) | Notes |
 |---|---|---|
 | Voice & Clarity | <grade> | |
-| SMB Prospect / Audience Value | <grade> | |
+| Reader and Audience Value | <grade> | |
 | Accuracy & Rule Compliance | <grade> | |
 | Visuals & Style | <grade> | |
 

@@ -43,13 +43,12 @@ Diagram rules live in [diagrams.md](diagrams.md). The voice-level points:
 
 ### No Contact Details or Pricing in Blog Posts (Mike, October 31, standing rule)
 - Blog posts never include contact phone numbers, contact details (email, physical address) or pricing (prices, rates, packages). At most they link to the website's contact page or pricing page.
-- This applies to the CTA too: the CTA links to the contact page. No phone number, email, address, price or rate in the post body, CTA or template fields.
+- No phone number, email, address, price or rate in the post body or template fields.
 
-### Every Post and Page Ends With a Two-Option CTA
-1. **Send a message**, or
-2. **Request a call**: ask for contact info plus the best time to reach them.
-- Keep it low barrier ("even if it's just a rough idea").
-- In blog posts, both options are links to the website's contact page, never a phone number or email.
+### Blog Post Bodies Do Not End With a Contact CTA (Mike, December 19, 2026)
+- A blog post ends on its last useful section, such as the checklist, the examples or the takeaway. Do not add a closing "Next Step" section or a closing contact line to the post body.
+- Site-wide calls to action, such as the contact prompt, live in the website template, not in the article body. The website checks blog post bodies for closing contact lines.
+- Website pages outside the blog may still carry calls to action in their own layout. Where a call to action does appear, keep it low barrier ("even if it's just a rough idea") and neutral.
 
 ### Audience (Write for These Three)
 1. **Curious owners** who keep hearing about AI and aren't sure what it can do for them or where to start.
@@ -58,13 +57,13 @@ Diagram rules live in [diagrams.md](diagrams.md). The voice-level points:
 
 ### Blog Pillars (Mike, December 19, 2026)
 Every pitch says which pillar it serves:
-1. **Interesting developments for SMBs**
+1. **Interesting developments for small businesses**
 2. **Current active series** (for example, Automations in Practice)
 3. **Product announcements**
 
 ### Blog Tracks
 1. **Getting started with AI agents.** Linear, read in order: foundation models, chatbots and prompting, agents and the harness, tools and connectors, memory and knowledge, skills.
-2. **How'd They Do That.** One-off posts about something readers have seen in everyday life. Template, in order: the moment, the pieces, how they fit (with one diagram), reuse it with 2 to 3 business examples (described as possibilities, not invented clients), next step (the two-option CTA).
+2. **How'd They Do That.** One-off posts about something readers have seen in everyday life. Template, in order: the moment, the pieces, how they fit (with one diagram), reuse it with 2 to 3 business examples (described as possibilities, not invented clients).
 3. **Build notes / portfolio projects.** One series per portfolio project, covering the offering, the problem it solves and the features.
 4. **Automation recipes** (n8n, Zapier, Make).
 5. **CCA technical.** The separate technical series, kept apart from the owner tracks.
@@ -85,6 +84,7 @@ Every pitch says which pillar it serves:
 - **Approval tied to his own satisfaction.** "only I merge test into main" gained "once I'm satisfied with the results."
 
 ### Word Choice
+- **Plain language, no jargon (Mike, December 19, 2026).** Avoid technical and business jargon in Gold Valley articles unless it is unavoidable (such as AI or MCP). Explain things in plain language that everyday readers connect with. Never use the "SMB" acronym; write "small businesses" or "small and mid-sized businesses" instead.
 - "show what I build" became **"show what I can build"** (capability, not a client list; never imply clients we don't have).
 - "The hard part was never" became **"The hard part was not"** (plain over dramatic).
 - "ranks it against my two pillars" became **"reviews the request"** (no internal jargon in reader copy).
@@ -103,7 +103,7 @@ Ad-hoc articles are standalone posts outside a series. Mike's words: "let's keep
 4. **Screenshots** at the steps a reader would get stuck on, from demo accounts only. Each draft has a shot list beside it.
 5. **Paid features marked** with an asterisk, explained in a short footnote list by product. No prices.
 6. **A checklist** the reader can work through or forward.
-7. **The two-option CTA.**
+7. **A clean ending.** Stop after the checklist. No closing contact section or contact line in the post body.
 - Say each point once. If two paragraphs make the same point, cut one.
 - Keep a sorting step or rule of thumb short. It leads into the steps; it doesn't replace them.
 - Length: aim for 600 to 800 words. If the steps need more, say how many words and why in the handoff, and don't pad a short one.
@@ -155,7 +155,7 @@ Ad-hoc articles are standalone posts outside a series. Mike's words: "let's keep
 5. **Measured claims about AI.** Great potential, built carefully. No hype, but no cynicism either.
 6. **Explain concepts as a build-up.** Start with the simplest idea, then bridge to the next. Order: chatbot, then automation, then agent. Define each by what it does. End with a plain rule of thumb for when to use which.
 7. **Describe the mechanism, then widen the inputs** ("an email, a text, a voice command, or any number of triggers").
-8. **Low-barrier calls to action, with value either way.** Promise something useful even if the answer is "not AI." Always the two-option CTA.
+8. **Low-barrier calls to action, with value either way.** Promise something useful even if the answer is "not AI." Calls to action live in the website template, not in blog post bodies.
 9. **Use first person with real ownership.** "That's what I like to build."
 10. **Show enthusiasm for the craft,** with no nickname.
 11. **Keep owner-level detail.** Leave permission scoping to technical posts (tentative).
@@ -184,7 +184,7 @@ Ad-hoc articles are standalone posts outside a series. Mike's words: "let's keep
 - [ ] 600 to 800 words for blog posts. Ad-hoc how-tos over 800 report the count and why.
 - [ ] Ad-hoc article follows 1d.
 - [ ] Diagrams follow [diagrams.md](diagrams.md); captions render in italics.
-- [ ] Ends with the two-option CTA.
+- [ ] Ends on its last useful section, with no closing contact section or contact line in the post body.
 - [ ] Written for one of the three audiences and filed under one blog pillar.
 - [ ] Reads like a conversation: flowing sentences, a few short ones for contrast.
 - [ ] Claims about AI are measured. No hype, no snark.
@@ -209,3 +209,5 @@ A running log of Mike's concrete corrections to drafts. Add a dated row whenever
 | 2026-11-01 | Spaced hyphens in his own text | His own stay as written; agents don't add new ones. |
 | 2026-12-07 | Essays restated points and drifted | Ad-hoc articles follow situation, problem, fix in concrete steps (1d). Say each point once. |
 | 2026-12-11 | Captions under graphics read like another paragraph | Graphic captions are italic. |
+| 2026-12-19 | Technical and business jargon, including the "SMB" acronym, in articles | Plain language everyday readers connect with. Avoid jargon unless unavoidable (such as AI or MCP). Never "SMB"; write "small businesses" or "small and mid-sized businesses". |
+| 2026-12-19 | Closing contact CTA in blog post bodies conflicts with the website check | Blog post bodies end on their last useful section. Site-wide calls to action live in the website template. |

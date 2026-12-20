@@ -6,7 +6,7 @@ Usage:
   python3 scripts/lint-content.py --strict PATH   # enforce every rule, even in rule-definition files
 
 Rules (errors fail the run):
-  forbidden-term   "Professor", the personal X handle, internal absolute paths
+  forbidden-term   "Professor", the personal X handle, the "SMB" acronym, internal absolute paths
   gold-text        brand gold #EDAA4B used as text or text fill on a light background (SVG, HTML, CSS, inline styles)
   dash             em dash or en dash in content
   scorecard        review scorecard is missing required fields, has bad grades, or breaks the B floor
@@ -102,6 +102,9 @@ def check_forbidden(rel, text, strict_terms):
             findings.append(Finding(rel, n, "forbidden-term", f'"{PROFESSOR}" is never used in GVS content'))
         if strict_terms and PERSONAL_X.lower() in low:
             findings.append(Finding(rel, n, "forbidden-term", "personal X handle must stay out of GVS content"))
+        if strict_terms and re.search(r"\bsmbs?\b", low):
+            findings.append(Finding(rel, n, "forbidden-term",
+                                    '"SMB" is jargon; write "small businesses" or "small and mid-sized businesses" instead'))
         if INTERNAL_PATH in low:
             findings.append(Finding(rel, n, "forbidden-term", "internal absolute path must not appear in the repository"))
     return findings
@@ -320,7 +323,7 @@ def check_gold_text(rel, text, suffix):
 
 
 # ---------------------------------------------------------------- scorecard
-LENSES = ["Voice & Clarity", "SMB Prospect / Audience Value", "Accuracy & Rule Compliance", "Visuals & Style"]
+LENSES = ["Voice & Clarity", "Reader and Audience Value", "Accuracy & Rule Compliance", "Visuals & Style"]
 GRADES = {"A": 4, "B": 3, "C": 2, "D": 1, "F": 0}
 SECTIONS = ["Must-Fix", "Optional", "Dropped Nitpicks"]
 
@@ -470,8 +473,24 @@ def _anchors(path):
     return out
 
 
+GUIDE_REF = re.compile(r"^(?:\./)?(?:\.\./)*(guides/.+)$")
+
+
+def _outside_repo(path):
+    try:
+        pathlib.Path(path).resolve().relative_to(ROOT.resolve())
+        return False
+    except ValueError:
+        return True
+
+
 def check_links(rel, path, text):
+    """Relative links resolve beside the file. A link that starts with "/" resolves against the
+    repository root, so briefs can point at guides from anywhere. For a file outside the repository
+    (for example a brief in an external run folder), a guide reference such as "guides/voice.md" or
+    "../guides/voice.md" that does not exist beside the file is resolved against the repository root."""
     findings = []
+    outside = _outside_repo(path)
     body = strip_code(text)
     targets = [(m.group(1), body.count("\n", 0, m.start()) + 1) for m in LINK_RE.finditer(body)]
     targets += [(m.group(1), body.count("\n", 0, m.start()) + 1) for m in REF_RE.finditer(body)]
@@ -484,6 +503,10 @@ def check_links(rel, path, text):
             dest = ROOT / file_part.lstrip("/")
         else:
             dest = path if not file_part else path.parent / file_part
+        if not dest.exists() and outside and file_part and not file_part.startswith("/"):
+            m = GUIDE_REF.match(file_part)
+            if m and (ROOT / m.group(1)).exists():
+                dest = ROOT / m.group(1)
         if not dest.exists():
             findings.append(Finding(rel, n, "link", f"broken internal link: {target}"))
             continue
