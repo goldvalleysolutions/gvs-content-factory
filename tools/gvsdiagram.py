@@ -443,11 +443,13 @@ class _WS:
 
 def cdp_capture(browser, hp, out, W, Hh, scale):
     """Screenshot and overlap check through the DevTools protocol. Used when headless Chrome writes the
-    page but does not exit after --screenshot or --dump-dom. Returns the data-overflow value, or None."""
+    page but does not exit after --screenshot or --dump-dom. Returns the data-overflow value, or None.
+    The scale is applied once, as deviceScaleFactor; the clip scale stays 1 so the two do not multiply."""
     port_sock = socket.socket(); port_sock.bind(('127.0.0.1', 0)); port = port_sock.getsockname()[1]; port_sock.close()
+    profile = tempfile.mkdtemp(prefix='gvsdiagram-cdp-')
     proc = subprocess.Popen([browser, '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-gpu-compositing',
                              '--hide-scrollbars', '--proxy-server=127.0.0.1:9', f'--remote-debugging-port={port}',
-                             '--user-data-dir=' + tempfile.mkdtemp(), 'about:blank'],
+                             '--user-data-dir=' + profile, 'about:blank'],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         targets = None
@@ -480,13 +482,14 @@ def cdp_capture(browser, hp, out, W, Hh, scale):
         r = send('Runtime.evaluate', {'expression': 'document.body.getAttribute("data-overflow")', 'returnByValue': True})
         bad = r.get('result', {}).get('result', {}).get('value')
         shot = send('Page.captureScreenshot', {'format': 'png', 'captureBeyondViewport': True,
-                                               'clip': {'x': 0, 'y': 0, 'width': int(W), 'height': int(Hh), 'scale': scale}})
+                                               'clip': {'x': 0, 'y': 0, 'width': int(W), 'height': int(Hh), 'scale': 1}})
         pathlib.Path(out).write_bytes(base64.b64decode(shot['result']['data']))
         return bad if bad is not None else ''
     finally:
         proc.kill()
         try: proc.wait(timeout=5)
         except Exception: pass
+        shutil.rmtree(profile, ignore_errors=True)
 
 
 def render(spec, out, W=1080, scale=2, html_out=None, article_display=None, line_width=None):
